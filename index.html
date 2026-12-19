@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendly Redesign Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, trustworthy product UI — a shipped scheduling app, not a poster.
+   IDEA: a meeting "ticket" whose status is always printed on it.
+   PICTURE: the working flow itself — status banner, calendar, review card, undo bar.
+   COLOUR and TYPE: white cards, one blue accent, green only for "still booked", red only for cancel; Figtree.
+   LAYOUT: one centred card per step; two columns (summary | picker) that stack under 760px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F3F5F9,#0E131D);--card:light-dark(#FFFFFF,#161D2A);--ink:light-dark(#172033,#E8ECF4);
+--muted:light-dark(#4A5568,#A9B3C5);--line:light-dark(#DCE1EA,#2A3346);--accent:light-dark(#0B5FDB,#6AA4FF);
+--on-accent:light-dark(#FFFFFF,#0A1222);--soft:light-dark(#EDF3FF,#1A2742);--ok:light-dark(#0A6B3A,#74D9A0);
+--ok-bg:light-dark(#E8F7EE,#10291C);--ok-line:light-dark(#A6DFBC,#245E3E);--danger:light-dark(#B42318,#FF8F85);
+--bar:light-dark(#172033,#E8ECF4);--on-bar:light-dark(#FFFFFF,#0E131D);--demo:light-dark(#0B3D91,#0A1A38)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.demo{background:var(--demo);color:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px max(4vw,16px);font-size:14px}
+.demo b{font-weight:700}.demo span{opacity:.85}
+.demo button{height:36px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer}
+main{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 80px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.pad{padding:clamp(20px,3vw,32px)}
+h1{font-size:clamp(24px,3vw,30px);line-height:1.15;margin:0;text-wrap:balance;font-weight:800}
+h2{font-size:18px;margin:0;font-weight:700}
+.muted{color:var(--muted)}.small{font-size:14px}
+.step{font-size:14px;font-weight:600;color:var(--accent)}
+.status{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:10px;background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok)}
+.status svg{flex:none;margin-top:3px}
+.status.off{background:var(--soft);border-color:var(--line);color:var(--ink)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-size:15px}
+.primary{background:var(--accent);color:var(--on-accent)}
+.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.outline{background:transparent;border-color:var(--accent);color:var(--accent)}
+.tzrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px}
+.tzrow label{font-size:15px}
+select{min-height:44px;padding:0 36px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;cursor:pointer;max-width:100%}
+.inl{position:relative;display:inline-flex;align-items:center}
+.inl select{appearance:none;-webkit-appearance:none;border:0;background:transparent;min-height:0;padding:0 22px 0 0;font-weight:600;font-size:inherit;line-height:inherit;color:var(--ink);border-radius:4px}
+.inl select:hover{color:var(--accent)}
+.inl svg{position:absolute;right:0;pointer-events:none;color:var(--muted)}
+.danger{background:transparent;border-color:var(--danger);color:var(--danger)}
+.link{background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;min-height:44px;padding:0 4px}
+.back{align-self:flex-start;min-height:40px;padding:0 12px 0 8px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px}.end{justify-content:flex-end}
+.grid2{display:grid;grid-template-columns:280px minmax(0,1fr)}
+.side{padding:24px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.avatar{width:48px;height:48px;border-radius:50%;background:#8B5E3C;color:#fff;display:grid;place-items:center;font-weight:700}
+.ticket{border:2px solid var(--ok);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.ticket .tag{font-size:13px;font-weight:800;color:var(--ok)}
+.picker{padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:24px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px}
+.cal-head button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.cal-head button:disabled{opacity:.35;cursor:default}
+.dow,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.dow{font-size:13px;color:var(--muted);font-weight:600}
+.day{aspect-ratio:1;max-height:46px;border-radius:50%;border:2px solid transparent;background:none;font-size:15px;color:var(--muted);display:grid;place-items:center;padding:0}
+.day.open{background:var(--soft);color:var(--accent);font-weight:800;cursor:pointer}
+.day.cur{border-color:var(--ok)}
+.day.sel{background:var(--accent);color:var(--on-accent)}
+.legend{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-top:10px}
+.legend i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ok)}
+.times{display:flex;flex-direction:column;gap:8px}
+.slot{min-height:48px;border-radius:10px;border:1px solid var(--accent);background:var(--card);color:var(--accent);font-weight:700;cursor:pointer;white-space:nowrap}
+.slot.is-cur{border:2px solid var(--ok);background:var(--ok-bg);color:var(--ok);cursor:default}
+.empty{color:var(--muted);font-size:15px;padding-top:8px}
+.ft{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+.ft>div{border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.from{border:1px solid var(--line);background:var(--bg)}.from strong{text-decoration:line-through;color:var(--muted)}
+.to{border:2px solid var(--accent);background:var(--soft)}
+.lab{font-size:13px;font-weight:800;color:var(--muted)}.to .lab{color:var(--accent)}
+label{font-weight:700;font-size:15px}
+textarea{width:100%;min-height:72px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);font-size:16px;resize:vertical}
+.choice{width:100%;text-align:left;padding:16px;border-radius:12px;border:1px solid var(--accent);background:var(--soft);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.choice strong{color:var(--accent);font-size:16px}
+.undo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 10px 10px 18px;border-radius:12px;background:var(--bar);color:var(--on-bar)}
+.undo button{min-height:40px;padding:0 18px;border-radius:8px;border:0;background:var(--on-bar);color:var(--bar);font-weight:800;cursor:pointer}
+.meter{height:4px;border-radius:2px;background:rgba(127,127,127,.3);overflow:hidden;flex-basis:100%}
+.meter i{display:block;height:100%;background:var(--on-bar);transition:width 1s linear}
+.strike{text-decoration:line-through;color:var(--muted)}
+.mail{display:flex;flex-direction:column}
+.mail-h{padding:18px clamp(20px,3vw,32px);border-bottom:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bar);color:var(--on-bar);padding:12px 18px;border-radius:10px;font-weight:600;max-width:calc(100vw - 32px);animation:up .25s ease-out}
+@keyframes up{from{opacity:0;transform:translate(-50%,8px)}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}.meter i{transition:none}}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}.picker{grid-template-columns:1fr}.ft{grid-template-columns:1fr}.ft .arrow{transform:rotate(90deg);justify-self:center}.kv{grid-template-columns:1fr}.kv dd{margin-bottom:6px}}
+</style>
+</head>
+<body>
+<div class="demo"><div><b>Redesign prototype</b> <span>· ENP 161 · Calendly reschedule/cancel flow</span></div><button id="restart" type="button">Restart demo</button></div>
+<main id="app" aria-live="polite"></main>
+<div id="toastHost"></div>
+<script>
+{
+const HOST='<b>Host</b>', TODAY=new Date(2026,9,8);
+const ORIGINAL={y:2026,m:9,d:15,t:'12:00pm'};
+const TIMES=['12:00pm','12:15pm','12:30pm','12:45pm','2:00pm','2:15pm'];
+const END={'12:00pm':'12:15pm','12:15pm':'12:30pm','12:30pm':'12:45pm','12:45pm':'1:00pm','2:00pm':'2:15pm','2:15pm':'2:30pm'};
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const FULLDOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const UNDO_SECS=10;
+let S;
+function reset(){S={tz:'America/New_York',meeting:{...ORIGINAL},canceled:false,view:{y:2026,m:9},day:null,pending:null,prev:null,count:0,notified:false,lastAction:null,note:''};stop()}
+let timer=null;function stop(){if(timer){clearInterval(timer);timer=null}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateOf=x=>new Date(x.y,x.m,x.d);
+const TZS=[['America/New_York','Eastern Time – US & Canada'],['America/Chicago','Central Time – US & Canada'],['America/Denver','Mountain Time – US & Canada'],['America/Phoenix','Arizona Time'],['America/Los_Angeles','Pacific Time – US & Canada'],['America/Anchorage','Alaska Time'],['Pacific/Honolulu','Hawaii Time'],['Europe/London','UK Time (London)'],['Europe/Copenhagen','Central European Time']];
+const tzName=z=>(TZS.find(t=>t[0]===(z||S.tz))||TZS[0])[1];
+function inst(x,t){t=t||x.t;let h=+t.split(':')[0],m=+t.split(':')[1].slice(0,2);const pm=t.endsWith('pm');if(pm&&h!==12)h+=12;if(!pm&&h===12)h=0;const off=x.y===2026&&x.m<=9?4:5;return new Date(Date.UTC(x.y,x.m,x.d,h+off,m))}
+function parts(d,z){const o={};for(const p of new Intl.DateTimeFormat('en-US',{timeZone:z,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:'short'}).formatToParts(d))o[p.type]=p.value;o.time=`${o.hour}:${o.minute}${(o.dayPeriod||'').toLowerCase()}`;return o}
+const fmt=(x,z)=>{z=z||S.tz;const a=inst(x),b=new Date(a.getTime()+15*60000),pa=parts(a,z),pb=parts(b,z);return `${pa.weekday}, ${pa.month} ${pa.day} · ${pa.time}–${pb.time} ${pa.timeZoneName}`};
+const slotLabel=(day,t)=>{const p=parts(inst(day,t),S.tz);return p.time+(S.tz!=='America/New_York'?` ${p.timeZoneName}`:'')};
+const tzSelect=id=>`<div class="tzrow"><label for="${id}">Time zone</label><select id="${id}" data-tz>${TZS.map(([v,n])=>`<option value="${v}"${v===S.tz?' selected':''}>${n}</option>`).join('')}</select></div>`;
+const same=(a,b)=>a&&b&&a.y===b.y&&a.m===b.m&&a.d===b.d;
+function isOpen(y,m,d){if(!S.canceled&&same({y,m,d},S.meeting))return true;const dt=new Date(y,m,d),w=dt.getDay();if(dt<=TODAY||w===0||w===6)return false;return (d*7+m)%5!==0}
+function openTimes(y,m,d){return TIMES.filter((t,i)=>(d+i)%4!==0||same({y,m,d},S.meeting))}
+const check='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
+const info='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
+const backTo=(t,label='Back')=>`<button class="btn ghost back" data-go="${t}" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>${label}</button>`;
+const backBtn=`<button class="btn ghost back" data-go="email" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back</button>`;
+const stillBooked=()=>S.canceled?'':`<div class="status" role="status">${check}<div><strong>Your meeting is still booked</strong> for ${fmt(S.meeting)}. Nothing changes until you confirm.</div></div>`;
+
+const views={
+email(){
+  const st=S.canceled?`<div class="status off">${info}<div><strong>Status: Canceled</strong> · ${esc(fmt(S.meeting))}</div></div>`:`<div class="status">${check}<div><strong>Status: Scheduled</strong> · ${fmt(S.meeting)}</div></div>`;
+  return `<article class="card mail"><header class="mail-h"><h1>${S.canceled?'Canceled':'Confirmed'}: 15 Minute Meeting with ${HOST}</h1><div class="muted small">From: Calendly · To: Mia Vassilovski</div></header>
+  <div class="pad" style="display:flex;flex-direction:column;gap:16px">${st}
+  <dl class="kv"><dt>Event</dt><dd>15 Minute Meeting</dd><dt>With</dt><dd>${HOST}</dd><dt>Location</dt><dd>Zoom</dd><dt><label for="tz-email" style="font-weight:400;font-size:inherit">Time zone</label></dt><dd><span class="inl"><select id="tz-email" data-tz>${TZS.map(([v,n])=>`<option value="${v}"${v===S.tz?' selected':''}>${n}</option>`).join('')}</select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></dd></dl>
+  <div class="row" style="align-items:center;border-top:1px solid var(--line);padding-top:16px"><span class="muted">${S.canceled?'Changed your mind?':'Need to make changes?'}</span>
+  ${S.canceled?`<a class="btn primary" href="#reschedule">Rebook with ${HOST.split(' ')[0]}</a>`:`<a class="btn outline" href="#reschedule">Reschedule</a><a class="btn outline" href="#cancel">Cancel</a>`}</div>
+  <p class="muted small" style="margin:0">Sample email for the prototype. Start here, then try Reschedule or Cancel.</p></div></article>`},
+
+reschedule(){
+  const {y,m}=S.view,first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+  for(let d=1;d<=n;d++){const o=isOpen(y,m,d),cur=!S.canceled&&same({y,m,d},S.meeting),sel=S.day&&same({y,m,d},S.day);
+    cells+=o?`<button type="button" class="day open${cur?' cur':''}${sel?' sel':''}" data-day="${d}" aria-pressed="${!!sel}" aria-label="${MONTHS[m]} ${d}${cur?', your current meeting':''}">${d}</button>`:`<span class="day${cur?' cur':''}" aria-hidden="true">${d}</span>`}
+  let times='<p class="empty">Pick a highlighted day to see open times.</p>';
+  if(S.day){const ts=openTimes(S.day.y,S.day.m,S.day.d);
+    times=`<h2 style="font-size:16px">${FULLDOW[dateOf(S.day).getDay()]}, ${MONTHS[S.day.m]} ${S.day.d}</h2>`+ts.map(t=>{const cur=!S.canceled&&same(S.day,S.meeting)&&t===S.meeting.t;
+      return cur?`<button class="slot is-cur" type="button" disabled>${slotLabel(S.day,t)} · current</button>`:`<button class="slot" type="button" data-time="${t}">${slotLabel(S.day,t)}</button>`}).join('')}
+  const minView=S.view.y===2026&&S.view.m<=9,maxView=S.view.y===2026&&S.view.m>=11;
+  return `${stillBooked()}<section class="card grid2">
+  <aside class="side">${backBtn}<div class="avatar" aria-hidden="true">H</div><div class="muted small">${HOST}</div><h1 style="font-size:24px">15 Minute Meeting</h1>
+  ${S.canceled?`<div class="ticket" style="border-color:var(--line)"><span class="tag" style="color:var(--muted)">PREVIOUS TIME · CANCELED</span><strong class="strike">${fmt(S.meeting)}</strong></div>`:`<div class="ticket"><span class="tag">CURRENT TIME · BOOKED</span><strong>${fmt(S.meeting)}</strong><span class="muted small">${esc(tzName())}</span></div>`}</aside>
+  <div class="picker"><div><div class="step">Step 1 of 2 · Pick a new time</div><h2 style="font-size:20px;margin-top:4px">Choose a new date &amp; time</h2>
+  <div class="cal-head"><button type="button" data-month="-1" aria-label="Previous month" ${minView?'disabled':''}>‹</button><strong>${MONTHS[m]} ${y}</strong><button type="button" data-month="1" aria-label="Next month" ${maxView?'disabled':''}>›</button></div>
+  <div class="dow">${DOW.map(x=>`<span>${x}</span>`).join('')}</div><div class="days">${cells}</div>
+  ${S.canceled?'':'<div class="legend"><i></i>Green ring = your current meeting</div>'}${tzSelect('tz-pick')}</div>
+  <div class="times">${times}</div></div></section>`},
+
+review(){
+  if(!S.pending)return views.reschedule();
+  return `${stillBooked()}<section class="card pad" style="display:flex;flex-direction:column;gap:18px;max-width:680px;width:100%;align-self:center">
+  ${backTo('reschedule')}<div class="step">Step 2 of 2 · Review your change</div><h1>${S.canceled?'Book this time':'Move your meeting'} with ${HOST}?</h1>
+  <div class="ft"><div class="from"><span class="lab">${S.canceled?'CANCELED':'FROM'}</span><strong>${fmt(S.meeting)}</strong></div><svg class="arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="to"><span class="lab">TO</span><strong>${fmt(S.pending)}</strong></div></div>
+  ${tzSelect('tz-review')}<div><label for="note">Note to ${HOST.split(' ')[0]} (optional)</label><textarea id="note" placeholder="e.g. Sorry — I have a lab that ran late.">${esc(S.note)}</textarea></div>
+  <p class="muted small" style="margin:0">The new invite replaces the old one, so you won't end up with two meetings. You'll have ${UNDO_SECS} seconds to undo before ${HOST.split(' ')[0]} is notified.</p>
+  <div class="row end"><button class="btn ghost" type="button" data-act="keepTime">${S.canceled?'Pick another time':'Keep current time'}</button><button class="btn outline" type="button" data-act="move">${S.canceled?'Book meeting':'Move meeting'}</button></div></section>`},
+
+cancel(){
+  if(S.canceled)return views.canceled();
+  return `${stillBooked()}<section class="card pad" style="display:flex;flex-direction:column;gap:16px;max-width:680px;width:100%;align-self:center">
+  ${backBtn}<h1>Can't make your meeting with ${HOST.split(' ')[0]}?</h1>
+  <button class="choice" type="button" data-go="reschedule"><strong>Pick a new time instead</strong><span class="muted small">Keeps your spot until a new time is confirmed.</span></button>
+  <div><label for="note">Message to ${HOST.split(' ')[0]} (optional)</label><textarea id="note" placeholder="Let them know why, if you'd like.">${esc(S.note)}</textarea></div>
+  <div class="row end"><button class="btn danger" type="button" data-act="cancel">Cancel meeting</button><button class="btn primary" type="button" data-act="keep">Keep my meeting</button></div></section>`},
+
+done(kind){
+  const open=S.count>0&&S.lastAction===kind;
+  const title=kind==='canceled'?'Meeting canceled':S.lastAction==='booked'?'Meeting booked':'Meeting moved';
+  return `<section class="card pad" style="display:flex;flex-direction:column;gap:16px;max-width:620px;width:100%;align-self:center">
+  ${backBtn}<h1>${title}</h1>
+  <div class="${kind==='canceled'?'status off':'status'}">${kind==='canceled'?info:check}<div><strong>15 Minute Meeting with ${HOST}</strong><br><span class="${kind==='canceled'?'strike':''}">${fmt(S.meeting)}</span></div></div>
+  ${open?`<div class="undo" role="status"><span>${HOST.split(' ')[0]} will be notified in <strong id="cd">${S.count}</strong>s</span><button type="button" data-act="undo">Undo</button><div class="meter"><i id="meter" style="width:${S.count/UNDO_SECS*100}%"></i></div></div>`:`<p class="muted" style="margin:0">Your change has been sent.</p>`}
+  
+  <div class="row">${kind==='canceled'?`<a class="btn primary" href="#reschedule">Rebook with ${HOST.split(' ')[0]}</a>`:''}<a class="btn ghost" href="#email">Back to confirmation email</a></div></section>`},
+moved(){return S.lastAction==='moved'||S.lastAction==='booked'?views.done('moved'):views.email()},
+canceled(){return S.canceled?views.done('canceled'):views.email()},
+restored(){
+  return `<section class="card pad" style="display:flex;flex-direction:column;gap:16px;max-width:620px;width:100%;align-self:center">
+  ${backBtn}<h1>Undone — nothing changed</h1><div class="${S.canceled?'status off':'status'}">${S.canceled?info:check}<div><strong>${S.canceled?'Still canceled':'Your meeting is still booked'}</strong><br>${fmt(S.meeting)}</div></div>
+  <p class="muted" style="margin:0">${HOST.split(' ')[0]} was never notified.</p><div class="row"><a class="btn ghost" href="#email">Back to confirmation email</a></div></section>`}
+};
+const VIEWS=['email','reschedule','review','cancel','moved','canceled','restored'];
+const app=document.getElementById('app');
+function route(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'email'}
+function render(){const r=route();app.innerHTML=views[r]();const t=app.querySelector('h1');document.title=(t?t.textContent:'Prototype')+' · Redesign prototype'}
+function go(r){if(location.hash.slice(1)===r)render();else location.hash=r;window.scrollTo(0,0)}
+function toast(m){const h=document.getElementById('toastHost');h.innerHTML=`<div class="toast" role="status">${esc(m)}</div>`;setTimeout(()=>{h.innerHTML=''},2800)}
+function saveNote(){const n=document.getElementById('note');if(n)S.note=n.value.trim()}
+function startUndo(){stop();S.count=UNDO_SECS;timer=setInterval(()=>{S.count--;const cd=document.getElementById('cd'),mt=document.getElementById('meter');
+  if(S.count<=0){stop();S.count=0;S.notified=true;render()}else{if(cd)cd.textContent=S.count;if(mt)mt.style.width=S.count/UNDO_SECS*100+'%'}},1000)}
+const acts={
+  keep(){S.note='';toast('No changes made — your meeting is still booked.');go('email')},
+  keepTime(){S.pending=null;go('reschedule')},
+  move(){saveNote();S.prev={meeting:{...S.meeting},canceled:S.canceled};S.lastAction=S.canceled?'booked':'moved';S.meeting={...S.pending};S.canceled=false;S.pending=null;S.day=null;startUndo();go('moved')},
+  cancel(){saveNote();S.prev={meeting:{...S.meeting},canceled:false};S.lastAction='canceled';S.canceled=true;startUndo();go('canceled')},
+  undo(){stop();S.count=0;if(S.prev){S.meeting=S.prev.meeting;S.canceled=S.prev.canceled}S.prev=null;S.lastAction=null;S.note='';go('restored')}
+};
+app.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;
+  if(b.dataset.go){go(b.dataset.go);return}
+  if(b.dataset.act){acts[b.dataset.act]();return}
+  if(b.dataset.month){let m=S.view.m+ +b.dataset.month,y=S.view.y;if(m<0){m=11;y--}if(m>11){m=0;y++}S.view={y,m};S.day=null;render();return}
+  if(b.dataset.day){S.day={y:S.view.y,m:S.view.m,d:+b.dataset.day};render();return}
+  if(b.dataset.time){S.pending={...S.day,t:b.dataset.time};go('review');return}
+  if(b.getAttribute('href')==='#reschedule'){S.day=null;S.pending=null;S.view={y:S.meeting.y,m:S.meeting.m}}
+});
+app.addEventListener('change',e=>{if(!e.target.matches('[data-tz]'))return;saveNote();const id=e.target.id;S.tz=e.target.value;render();const el=document.getElementById(id);if(el)el.focus();toast('Times now shown in '+tzName())});
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+document.getElementById('restart').addEventListener('click',()=>{reset();go('email')});
+reset();render();
+}
+</script>
+</body>
+</html>
